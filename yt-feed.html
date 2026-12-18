@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BJP Himachal Pradesh - Latest Videos</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #fff; color: #222;
+    font-family: "Noto Sans Devanagari", "Mukta", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  #list { box-sizing: border-box; height: 100vh; overflow-y: auto; padding: 0 8px 0 0; }
+  .item { margin: 0 0 14px; padding: 0 0 14px; border-bottom: 1px solid #e5e5e5; }
+  .thumb { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; padding: 0; border: 0;
+    background: #000 center / cover no-repeat; cursor: pointer; }
+  .thumb .btn { position: absolute; left: 50%; top: 50%; width: 64px; height: 44px; margin: -22px 0 0 -32px;
+    background: #f00; border-radius: 12px; }
+  .thumb .btn::after { content: ""; position: absolute; left: 25px; top: 12px;
+    border-left: 16px solid #fff; border-top: 10px solid transparent; border-bottom: 10px solid transparent; }
+  .thumb:hover .btn { background: #c00; }
+  .title { margin: 8px 0 0; font-size: 15px; line-height: 1.45; }
+  iframe.player { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; }
+  .msg { padding: 12px 0; font-size: 14px; color: #666; }
+</style>
+</head>
+<body>
+<div id="list"><div class="msg">वीडियो लोड हो रही हैं…</div></div>
+
+<script>
+(function () {
+  var CHANNEL_ID = "UCF6uTkLQ2G1zqHuA5C01R5w";          // BJP Himachal Pradesh
+  var UPLOADS = "UU" + CHANNEL_ID.slice(2);
+  var MAX = parseInt(new URLSearchParams(location.search).get("n"), 10) || 10;   // ?n=5 to show fewer
+  var CACHE_KEY = "hpyt_" + CHANNEL_ID, CACHE_MS = 10 * 60 * 1000;
+  var list = document.getElementById("list");
+
+  function play(id, thumb) {
+    var f = document.createElement("iframe");
+    f.className = "player";
+    f.src = "https://www.youtube.com/embed/" + id + "?autoplay=1&rel=0";
+    f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+    f.allowFullscreen = true;
+    thumb.parentNode.replaceChild(f, thumb);
+  }
+
+  function render(items) {
+    list.innerHTML = "";
+    items.slice(0, MAX).forEach(function (it) {
+      var item = document.createElement("div"); item.className = "item";
+      var t = document.createElement("button"); t.type = "button"; t.className = "thumb";
+      t.setAttribute("aria-label", it.title);
+      t.style.backgroundImage = "url(https://i.ytimg.com/vi/" + it.id + "/hqdefault.jpg)";
+      t.innerHTML = '<span class="btn"></span>';
+      t.addEventListener("click", function () { play(it.id, t); });
+      var p = document.createElement("p"); p.className = "title"; p.textContent = it.title;
+      item.appendChild(t); item.appendChild(p); list.appendChild(item);
+    });
+  }
+
+  function fallback() {
+    list.innerHTML = '<iframe class="player" src="https://www.youtube.com/embed/videoseries?list=' + UPLOADS +
+      '" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
+  }
+
+  var shown = false;
+  try {
+    var c = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
+    if (c && c.items && c.items.length) { render(c.items); shown = true; if (Date.now() - c.t < CACHE_MS) return; }
+  } catch (e) {}
+
+  fetch("videos.json?h=" + Math.floor(Date.now() / 3600000))
+    .then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); })
+    .then(function (items) {
+      items = (items || []).filter(function (x) { return x && x.id; });
+      if (!items.length) throw new Error("empty");
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ t: Date.now(), items: items })); } catch (e) {}
+      render(items);
+    })
+    .catch(function () { if (!shown) fallback(); });
+})();
+</script>
+</body>
+</html>
